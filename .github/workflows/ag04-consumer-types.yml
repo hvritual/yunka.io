@@ -69,9 +69,15 @@ jobs:
           ref: ${{ matrix.runtime }}
           path: ${{ matrix.runtime_path }}
           persist-credentials: false
+      - name: Load locked toolchain
+        id: lock
+        shell: bash
+        run: |
+          source checker/tools/toolchain.env
+          echo "go_version=${GO_VERSION:?}" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
         with:
-          go-version: '1.26.9'
+          go-version: ${{ steps.lock.outputs.go_version }}
           cache-dependency-path: |
             checker/pkg/go.sum
             checker/app/go.sum

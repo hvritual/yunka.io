@@ -163,6 +163,14 @@ jobs:
             for module in pkg framework gateway infras app; do
               (cd "checker/$module" && go mod download)
             done
+            # Prepare the exact workspace-selected pkg test graph for each
+            # declared source profile; the subsequent audit remains offline.
+            for target in linux windows; do
+              GOOS="$target" GOARCH=amd64 CGO_ENABLED=0 GOWORK="$GITHUB_WORKSPACE/checker/go.work" \
+                go -C checker/pkg list -mod=readonly -deps -test ./... >/dev/null
+            done
+            GOOS=linux GOARCH=amd64 CGO_ENABLED=0 GOWORK="$GITHUB_WORKSPACE/checker/go.work" \
+              go -C checker/pkg list -mod=readonly -deps -test -tags=integration,contractsync,yunka_dependency_anchor ./... >/dev/null
           else
             test "$(git -C consumer/project rev-parse HEAD)" = "$REVISION"
             test "$(git -C "$RUNTIME_PATH" rev-parse HEAD)" = "$RUNTIME"
