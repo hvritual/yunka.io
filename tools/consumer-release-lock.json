@@ -1,30 +1,30 @@
 {
   "schemaVersion": 1,
-  "sdkSourceCommit": "bc7c0e1dd6b4e815951130c7acfbf60371445453",
+  "sdkSourceCommit": "915c38878f1433f52c707ac152e38b9bc2a81240",
   "modules": [
     {
       "path": "github.com/hvritual/yunka.io/pkg",
-      "version": "v0.1.1-0.20261015114616-bc7c0e1dd6b4",
-      "sum": "h1:P0LA7djSxLu5SHXhpDK1ZdDisKwZkqg+TJ/QdTMRfHY=",
-      "goModSum": "h1:TIdo3jxP61ZD0Ufb/3iE79dYJ+Ei01ZtqiCbAC5l3Zk="
+      "version": "v0.1.1-0.20261203010029-915c38878f14",
+      "sum": "h1:Ej4U0+ka6oMBHHHoelbQ5bE6oahqc67xroTKWhK7sLI=",
+      "goModSum": "h1:f0P81qMflypnIZRbiI89dReO6soPQcFIYYxipXNYzD8="
     },
     {
       "path": "github.com/hvritual/yunka.io/framework",
-      "version": "v0.1.1-0.20261015114616-bc7c0e1dd6b4",
-      "sum": "h1:If6azFUDuiin4fSBL7krJxgF1a+AyfuXKUSbUzkYUqc=",
-      "goModSum": "h1:ttZKb+PA8ox9GC86K4nbNIaUZdXYSEKOc7YtrokYdqI="
+      "version": "v0.1.1-0.20261203010029-915c38878f14",
+      "sum": "h1:Z6UVONKWXz7efBiHWDCTaNaHpTmNfttC5zHz+Qef2zM=",
+      "goModSum": "h1:AQIoB1V9BxlUSjsiHM1B/JgZEzKvSqfeu8bliwVO1Uk="
     },
     {
       "path": "github.com/hvritual/yunka.io/gateway",
-      "version": "v0.1.1-0.20261015114616-bc7c0e1dd6b4",
-      "sum": "h1:AzdGbdqQVYUuVmW2xyh0WL0moqZEye/ZkQ3ic03TDwI=",
-      "goModSum": "h1:bJRMgHz5Nj6SSNZLHEiXdVOwaa05MBL/gI3Gwqx68IY="
+      "version": "v0.1.1-0.20261203010029-915c38878f14",
+      "sum": "h1:2dR1aqtT48Q+OaBVOQqqVwBlvnqkbkFYIrWYa8PKfGo=",
+      "goModSum": "h1:nvRDD59TKGsF28zItWD4B6kf69xgR2AJhLTAYZt/TG4="
     },
     {
       "path": "github.com/hvritual/yunka.io/infras",
-      "version": "v0.0.0-20261015114616-bc7c0e1dd6b4",
-      "sum": "h1:NNV0VGd9FPnlqAIGdIR1chL7bofV2V1TNt+yIX82E8w=",
-      "goModSum": "h1:GbQWBjfd8IRCYaEWfDxP4ZanwJmzpNZnelGg+s41YR0="
+      "version": "v0.0.0-20261203010029-915c38878f14",
+      "sum": "h1:6ehyKAOnYf6XJfZbvQfQ7dhgLnUkVk6wD76wku3jGCQ=",
+      "goModSum": "h1:9nPF4vNbMOiSnKW8M/ayAiNDTAX6iHp8Iqc5+2ctyCg="
     }
   ]
 }

@@ -7,6 +7,18 @@
 > Reconciled date: 2026-09-17
 > Governance: [`DOCUMENTATION_GOVERNANCE.md`](DOCUMENTATION_GOVERNANCE.md)
 
+## Security dependency and consumer distribution candidate
+
+A candidate updates the Go toolchain to `1.26.11`, OpenTelemetry core, trace
+and SDK modules to `1.47.0`, brotli to `1.2.7`, and compress to `1.20.2`.
+It also prepares an external SDK lock to the candidate source commit rather
+than extending the expiry of an older artifact. The pre-change framework scan
+reported GO-2026-6975, GO-2026-6974, GO-2026-6888, GO-2026-6865,
+GO-2026-6859 and GO-2026-6809. Local development builds and vulnerability
+scans are preliminary; exact-candidate CI, Production, consumer distribution
+qualification and actual-main evidence remain pending. No consumer pin or
+production deployment is implied by source changes alone.
+
 ## Security compiler/network baseline — issue #244
 
 **State: BASELINE QUALIFIED / MERGED through PR #245.**
