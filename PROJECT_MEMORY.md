@@ -169,6 +169,7 @@ Every repository task must:
 - Domain compiler may generate persistence-facing Entity/basic Repository CRUD/GORM record mapping and stops at the mechanical persistence boundary.
 - Business invariants, state machines, use-case orchestration, complex queries, DTO/domain semantic mapping, and cross-domain business decisions remain handwritten.
 - Generated Domain Entity files use the canonical entity-owned file boundary; generated framework-internal filenames must not leak as the domain model's ownership convention.
+- Domain coverage and generated ownership use the same direct or `modules/`-nested source layouts; duplicate domain names across those layouts fail closed.
 - PB-driven codegen may generate typed Application ports, static policy metadata, typed transport adapters, OperationPlan bindings, and typed capability seams; it must not synthesize default business behavior.
 
 ## Authorization and tenant-binding baseline

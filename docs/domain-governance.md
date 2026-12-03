@@ -12,7 +12,7 @@ Managed ownership is derived from existing canonical source evidence; Yunka does
 
 ## Ownership states
 
-A direct child below the configured generated-Go root is considered an unmanaged Domain compiler candidate only when it contains the canonical `domain/` source anchor. Other architecture directories such as `application`, `ports`, `infrastructure`, `transport`, or `policy` are collected as supporting topology signals after that anchor is present.
+A direct child of the configured generated-Go root, or of its `modules/` container, is considered an unmanaged Domain compiler candidate only when it contains the canonical `domain/` source anchor. Other architecture directories such as `application`, `ports`, `infrastructure`, `transport`, or `policy` are collected as supporting topology signals after that anchor is present. Discovery is limited to these two layouts; it does not recurse into arbitrary directories.
 
 This distinction is deliberate. Yunka's contract/application compiler can legitimately generate `application`, `policy`, or `transport` trees for a domain that is not owned by the Domain compiler. Those trees must not be converted into Domain ownership implicitly merely because their directory names look architectural.
 
@@ -74,7 +74,7 @@ Example:
 
 Rules:
 
-- `domain` names exactly one direct child of the checked root;
+- `domain` names exactly one domain directory in either supported layout; a domain-like surface with the same name in both layouts is rejected as ambiguous;
 - the target must be an unmanaged Domain compiler surface with a `domain/` anchor;
 - `reason` is mandatory;
 - `owner` and `expires` are optional metadata;

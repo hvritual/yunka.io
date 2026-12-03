@@ -135,7 +135,7 @@ func TestCoverageRejectsExemptionForManagedDomain(t *testing.T) {
 	}
 	writeCoverageTestContract(t, root, CoverageContract{
 		SchemaVersion: DomainCoverageSchemaVersion,
-		Exemptions: []CoverageExemption{{Domain: "catalog", Reason: "invalid overlap"}},
+		Exemptions:    []CoverageExemption{{Domain: "catalog", Reason: "invalid overlap"}},
 	})
 
 	_, err := ValidateCoverage(internal)
@@ -148,7 +148,7 @@ func TestCoverageRejectsStaleExemption(t *testing.T) {
 	root, internal := newCoverageTestProject(t)
 	writeCoverageTestContract(t, root, CoverageContract{
 		SchemaVersion: DomainCoverageSchemaVersion,
-		Exemptions: []CoverageExemption{{Domain: "missing", Reason: "stale declaration"}},
+		Exemptions:    []CoverageExemption{{Domain: "missing", Reason: "stale declaration"}},
 	})
 
 	_, err := ValidateCoverage(internal)
@@ -185,6 +185,83 @@ func TestCoverageRejectsNonCanonicalExemptionWhitespace(t *testing.T) {
 	_, err := ValidateCoverage(internal)
 	if err == nil || !strings.Contains(err.Error(), "non-canonical whitespace") {
 		t.Fatalf("ValidateCoverage error=%v, want non-canonical whitespace rejection", err)
+	}
+}
+
+func TestCoverageAcceptsRegisteredFlatAndNestedDomains(t *testing.T) {
+	root, internal := newCoverageTestProject(t)
+	writeCoverageTestFile(t, filepath.Join(internal, "flat", "domain", "model.go"), "package domain\n")
+	writeCoverageTestFile(t, filepath.Join(internal, "modules", "nested", "domain", "model.go"), "package domain\n")
+	writeCoverageTestFile(t, filepath.Join(internal, "modules", "ordinary", "cache.go"), "package ordinary\n")
+	writeCoverageTestContract(t, root, CoverageContract{SchemaVersion: DomainCoverageSchemaVersion,
+		Exemptions: []CoverageExemption{{Domain: "flat", Reason: "handwritten"}, {Domain: "nested", Reason: "handwritten"}},
+	})
+	entries, err := ValidateCoverage(internal)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 2 || entries[0].Domain != "flat" || entries[1].Domain != "nested" || entries[1].State != CoverageExempt || entries[1].Root != filepath.Join(internal, "modules", "nested") {
+		t.Fatalf("unexpected coverage entries: %#v", entries)
+	}
+	if count, err := CheckAll(internal); err != nil || count != 0 {
+		t.Fatalf("CheckAll count=%d error=%v", count, err)
+	}
+}
+
+func TestCoverageRejectsUnregisteredNestedDomain(t *testing.T) {
+	_, internal := newCoverageTestProject(t)
+	writeCoverageTestFile(t, filepath.Join(internal, "modules", "unregistered", "domain", "model.go"), "package domain\n")
+	if _, err := CheckAll(internal); err == nil || !strings.Contains(err.Error(), "UNMANAGED_DOMAIN_TOPOLOGY") || !strings.Contains(err.Error(), `domain "unregistered"`) {
+		t.Fatalf("CheckAll error=%v, want nested unregistered domain rejection", err)
+	}
+}
+
+func TestCoverageRejectsAmbiguousFlatAndNestedNames(t *testing.T) {
+	root, internal := newCoverageTestProject(t)
+	for _, path := range []string{filepath.Join(internal, "same"), filepath.Join(internal, "modules", "same")} {
+		writeCoverageTestFile(t, filepath.Join(path, "domain", "model.go"), "package domain\n")
+	}
+	writeCoverageTestContract(t, root, CoverageContract{SchemaVersion: DomainCoverageSchemaVersion,
+		Exemptions: []CoverageExemption{{Domain: "same", Reason: "handwritten"}},
+	})
+	if _, err := ValidateCoverage(internal); err == nil || !strings.Contains(err.Error(), "DOMAIN_COVERAGE_DUPLICATE") {
+		t.Fatalf("ValidateCoverage error=%v, want duplicate domain rejection", err)
+	}
+}
+
+func TestNestedManagedDomainIsCheckedAndAudited(t *testing.T) {
+	_, internal := newCoverageTestProject(t)
+	modules := filepath.Join(internal, "modules")
+	if err := Generate(Options{Name: "catalog", Root: modules, Global: true}); err != nil {
+		t.Fatal(err)
+	}
+	if count, err := CheckAll(internal); err != nil || count != 1 {
+		t.Fatalf("CheckAll count=%d error=%v", count, err)
+	}
+	paths, err := GeneratedPaths(internal)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(strings.Join(paths, "\n"), "modules/catalog/domain.json") {
+		t.Fatalf("nested manifest missing from generated ownership: %#v", paths)
+	}
+	generated := firstDomainGeneratedGoFile(t, filepath.Join(modules, "catalog"))
+	if err := os.WriteFile(generated, []byte("package domain\n"), 0o640); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := CheckAll(internal); err == nil || !strings.Contains(err.Error(), "generated drift") {
+		t.Fatalf("CheckAll error=%v, want nested generated drift", err)
+	}
+	issues, err := InspectGeneratedArtifacts(internal)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertGeneratedIssue(t, issues, GeneratedOwnershipConflict)
+	if count, err := RegenerateAll(internal); err != nil || count != 1 {
+		t.Fatalf("RegenerateAll count=%d error=%v", count, err)
+	}
+	if count, err := CheckAll(internal); err != nil || count != 1 {
+		t.Fatalf("CheckAll after regeneration count=%d error=%v", count, err)
 	}
 }
 

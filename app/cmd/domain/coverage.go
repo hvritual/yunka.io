@@ -71,7 +71,8 @@ var domainTopologySignals = []string{
 // application/policy/transport output alone may belong to other Yunka
 // compilers and must not be reclassified here. An anchored tree without a
 // manifest may be EXEMPT only when the project declares an exact exemption.
-// Otherwise it is UNKNOWN and ValidateCoverage will fail closed.
+// Otherwise it is UNKNOWN and ValidateCoverage will fail closed. Both direct
+// children of root and children of its modules/ container are considered.
 func InspectCoverage(root string) ([]CoverageEntry, error) {
 	root = strings.TrimSpace(root)
 	if root == "" {
@@ -81,7 +82,7 @@ func InspectCoverage(root string) ([]CoverageEntry, error) {
 	if err != nil {
 		return nil, err
 	}
-	entries, err := os.ReadDir(absolute)
+	candidates, err := domainCandidates(absolute)
 	if os.IsNotExist(err) {
 		return nil, nil
 	}
@@ -101,13 +102,11 @@ func InspectCoverage(root string) ([]CoverageEntry, error) {
 		exemptions[exemption.Domain] = exemption
 	}
 
-	result := make([]CoverageEntry, 0, len(entries))
+	result := make([]CoverageEntry, 0, len(candidates))
 	seenExemptions := make(map[string]struct{}, len(exemptions))
-	for _, entry := range entries {
-		if !entry.IsDir() || strings.HasPrefix(entry.Name(), ".") {
-			continue
-		}
-		domainRoot := filepath.Join(absolute, entry.Name())
+	seenDomains := make(map[string]string, len(candidates))
+	for _, candidate := range candidates {
+		domainRoot := candidate.root
 		manifestPath := filepath.Join(domainRoot, ManifestName)
 		_, manifestErr := os.Stat(manifestPath)
 		managed := manifestErr == nil
@@ -118,25 +117,29 @@ func InspectCoverage(root string) ([]CoverageEntry, error) {
 		if err != nil {
 			return nil, err
 		}
+		if !managed && len(signals) == 0 {
+			continue
+		}
+		if previous, exists := seenDomains[candidate.name]; exists {
+			return nil, fmt.Errorf("DOMAIN_COVERAGE_DUPLICATE: domain %q has multiple source roots: %s and %s", candidate.name, previous, domainRoot)
+		}
+		seenDomains[candidate.name] = domainRoot
 		if managed {
-			if _, conflict := exemptions[entry.Name()]; conflict {
-				return nil, fmt.Errorf("DOMAIN_COVERAGE_CONFLICT: domain %q has %s and an exemption; remove the exemption", entry.Name(), ManifestName)
+			if _, conflict := exemptions[candidate.name]; conflict {
+				return nil, fmt.Errorf("DOMAIN_COVERAGE_CONFLICT: domain %q has %s and an exemption; remove the exemption", candidate.name, ManifestName)
 			}
-			result = append(result, CoverageEntry{Domain: entry.Name(), Root: domainRoot, State: CoverageManaged, Signals: signals})
+			result = append(result, CoverageEntry{Domain: candidate.name, Root: domainRoot, State: CoverageManaged, Signals: signals})
 			continue
 		}
-		if len(signals) == 0 {
-			continue
-		}
-		if exemption, ok := exemptions[entry.Name()]; ok {
-			seenExemptions[entry.Name()] = struct{}{}
+		if exemption, ok := exemptions[candidate.name]; ok {
+			seenExemptions[candidate.name] = struct{}{}
 			result = append(result, CoverageEntry{
-				Domain: entry.Name(), Root: domainRoot, State: CoverageExempt, Signals: signals,
+				Domain: candidate.name, Root: domainRoot, State: CoverageExempt, Signals: signals,
 				Reason: exemption.Reason, Owner: exemption.Owner, Expires: exemption.Expires,
 			})
 			continue
 		}
-		result = append(result, CoverageEntry{Domain: entry.Name(), Root: domainRoot, State: CoverageUnknown, Signals: signals})
+		result = append(result, CoverageEntry{Domain: candidate.name, Root: domainRoot, State: CoverageUnknown, Signals: signals})
 	}
 
 	for domain := range exemptions {
@@ -146,6 +149,41 @@ func InspectCoverage(root string) ([]CoverageEntry, error) {
 	}
 	sort.Slice(result, func(i, j int) bool { return result[i].Domain < result[j].Domain })
 	return result, nil
+}
+
+type domainCandidate struct {
+	name string
+	root string
+}
+
+// domainCandidates enumerates only the documented flat and modules layouts.
+// As with the original flat scan, symlinks and hidden directories are ignored.
+func domainCandidates(root string) ([]domainCandidate, error) {
+	entries, err := os.ReadDir(root)
+	if err != nil {
+		return nil, err
+	}
+	var candidates []domainCandidate
+	for _, entry := range entries {
+		if !entry.IsDir() || strings.HasPrefix(entry.Name(), ".") {
+			continue
+		}
+		path := filepath.Join(root, entry.Name())
+		candidates = append(candidates, domainCandidate{name: entry.Name(), root: path})
+		if entry.Name() != "modules" {
+			continue
+		}
+		nested, err := os.ReadDir(path)
+		if err != nil {
+			return nil, err
+		}
+		for _, child := range nested {
+			if child.IsDir() && !strings.HasPrefix(child.Name(), ".") {
+				candidates = append(candidates, domainCandidate{name: child.Name(), root: filepath.Join(path, child.Name())})
+			}
+		}
+	}
+	return candidates, nil
 }
 
 // ValidateCoverage rejects every UNKNOWN domain-like surface and returns the
