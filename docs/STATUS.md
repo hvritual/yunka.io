@@ -7,17 +7,28 @@
 > Reconciled date: 2026-09-17
 > Governance: [`DOCUMENTATION_GOVERNANCE.md`](DOCUMENTATION_GOVERNANCE.md)
 
-## Security dependency and consumer distribution candidate
+## Security dependency and consumer distribution — PR #248
 
-A candidate updates the Go toolchain to `1.26.11`, OpenTelemetry core, trace
-and SDK modules to `1.47.0`, brotli to `1.2.7`, and compress to `1.20.2`.
-It also prepares an external SDK lock to the candidate source commit rather
-than extending the expiry of an older artifact. The pre-change framework scan
-reported GO-2026-6975, GO-2026-6974, GO-2026-6888, GO-2026-6865,
-GO-2026-6859 and GO-2026-6809. Local development builds and vulnerability
-scans are preliminary; exact-candidate CI, Production, consumer distribution
-qualification and actual-main evidence remain pending. No consumer pin or
-production deployment is implied by source changes alone.
+**State: FRAMEWORK SOFTWARE QUALIFIED / MERGED.** User-approved candidate
+`dc57e735e7e99ce1614a9997513dfd72fe7add3f`, tree
+`e1f96dd91e204c70f937a089218bcd1dc4fd092f`, was integrated unchanged by
+non-force fast-forward. It selects Go `1.26.11`, OpenTelemetry core, trace and
+SDK `1.47.0`, brotli `1.2.7`, compress `1.20.2`, and a checksum-bound external
+SDK sourced from `915c38878f1433f52c707ac152e38b9bc2a81240`. The pre-change
+framework scan reported GO-2026-6975, GO-2026-6974, GO-2026-6888,
+GO-2026-6865, GO-2026-6859 and GO-2026-6809. Domain coverage also recognizes
+the existing direct and `modules/`-nested ownership layouts.
+
+All 13 candidate checks passed. The independent Marketing Consumer at
+`fd24dd435a29b2df2878f7938049b116dbccd5c4` qualified the locked artifact,
+including 18/18 source profiles, generation, read-only checks and negative
+controls. Exact-main push CI `47246104296`, Production/MySQL `47246104281`,
+Consumer release `47246104482`, source policy `47246104289`, consumer types
+`47246104326`, template `47246104330` and branch baseline `47246104282` all
+passed. The user released this framework software stage only; Marketing R2,
+business joint acceptance, physical devices, production deployment and a tagged
+release remain separate. External code-review service was not performed and is
+not required under current repository policy.
 
 ## Security compiler/network baseline — issue #244
 
